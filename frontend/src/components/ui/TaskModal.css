@@ -1,0 +1,7 @@
+.task-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Actions styling delegated to Modal.css (.task-modal-actions) */

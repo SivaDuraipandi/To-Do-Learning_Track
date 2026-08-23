@@ -1,0 +1,170 @@
+/* =================================================================
+   Modal — Definitive 3-zone layout
+   Zone 1: .modal-header  — fixed, never scrolls
+   Zone 2: .modal-body    — scrollable content area
+   Zone 3: .modal-footer  — fixed action buttons, always visible
+   ================================================================= */
+
+/* ── Overlay: always centred in the VISIBLE viewport ─────────── */
+.modal-overlay {
+  position: fixed;          /* fixed to screen, independent of page scroll */
+  inset: 0;                 /* covers full viewport */
+  z-index: 1000;
+
+  display: flex;
+  align-items: center;      /* vertical centre — NEVER flex-start */
+  justify-content: center;
+
+  padding: 40px 20px;       /* 40px gap top/bottom keeps it off the taskbar */
+
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow: hidden;
+  animation: modal-fade 0.18s ease forwards;
+}
+
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Box: flex column, fills remaining viewport height ────────── */
+.modal-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* 80px = 2 × 40px overlay padding — box never touches taskbar */
+  max-height: calc(100vh - 80px);
+  overflow: hidden;
+
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  box-shadow:
+    0 0   0   1px rgba(255, 255, 255, 0.04),
+    0 8px  24px rgba(0, 0, 0, 0.55),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+
+  animation: modal-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0);     }
+}
+
+.modal-box--sm { max-width: 440px; }
+.modal-box--md { max-width: 600px; }
+.modal-box--lg { max-width: 780px; }
+
+/* ── Zone 1: Fixed Header ─────────────────────────────────────── */
+.modal-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--bg-surface);
+  border-radius: 20px 20px 0 0;
+}
+
+.modal-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 8px;
+}
+
+.modal-close-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.2s;
+}
+.modal-close-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  transform: rotate(90deg);
+}
+
+/* ── Zone 2: Scrollable Body ──────────────────────────────────── */
+.modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 24px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.modal-body::-webkit-scrollbar        { width: 5px; }
+.modal-body::-webkit-scrollbar-track  { background: transparent; }
+.modal-body::-webkit-scrollbar-thumb  { background: rgba(255,255,255,0.15); border-radius: 10px; }
+
+/* ── Zone 3: Fixed Footer — action buttons ────────────────────── */
+/* This is a TRUE fixed footer — it lives OUTSIDE .modal-body     */
+/* so it is NEVER affected by body scroll. Always 100% clickable. */
+.modal-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--bg-surface);
+  border-radius: 0 0 20px 20px;
+}
+
+/* ── Legacy sticky classes (for backward compat) ──────────────── */
+/* Forms that still have df-actions / cf-actions etc. inside body */
+/* will still appear OK via this fallback                          */
+.form-actions,
+.cf-actions,
+.df-actions,
+.task-modal-actions,
+.gen-modal__actions,
+.missed-modal__actions,
+.confirm-dialog__actions,
+.import-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* ── Mobile ───────────────────────────────────────────────────── */
+@media (max-width: 580px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-box {
+    max-width: 100%;
+    max-height: 88vh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .modal-header  { border-radius: 16px 16px 0 0; }
+  .modal-footer  { border-radius: 0; }
+}

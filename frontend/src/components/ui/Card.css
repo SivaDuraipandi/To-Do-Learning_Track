@@ -1,0 +1,29 @@
+.card-base {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.card-base--pad-sm { padding: var(--space-4); }
+.card-base--pad-md { padding: var(--space-6); }
+.card-base--pad-lg { padding: var(--space-8); }
+
+.card-base--no-border { border: none; }
+
+.card-base--accent {
+  border-left: 3px solid var(--accent);
+}
+
+.card-base--clickable {
+  cursor: pointer;
+}
+.card-base--clickable:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.card-base--clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

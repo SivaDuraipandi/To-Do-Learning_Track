@@ -1,0 +1,22 @@
+/* App layout shell */
+
+/* Main content area — offset by sidebar */
+.app-main {
+  min-height: 100vh;
+  transition: margin-left var(--transition-normal);
+}
+
+/* Mobile sidebar overlay */
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 150;
+  backdrop-filter: blur(2px);
+}
+
+@media (max-width: 768px) {
+  .app-main {
+    margin-left: 0 !important;
+  }
+}
