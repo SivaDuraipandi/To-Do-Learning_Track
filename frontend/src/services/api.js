@@ -3,7 +3,7 @@ import axios from 'axios';
 // Dynamic API base URL (uses relative /api handled by setupProxy for unified mobile & network access)
 const getApiBaseUrl = () => {
   if (process.env.REACT_APP_API_URL) {
-    return process.env.REACT_APP_API_URL;
+    return process.env.REACT_APP_API_URL.replace(/\/+$/, '');
   }
   return '/api';
 };
@@ -13,7 +13,7 @@ const getApiBaseUrl = () => {
 // ============================================================
 const api = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 15000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },

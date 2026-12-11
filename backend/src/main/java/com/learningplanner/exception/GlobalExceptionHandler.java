@@ -57,6 +57,20 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles invalid client arguments such as bad date ranges or missing required fields.
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiError> handleIllegalArgument(IllegalArgumentException ex) {
+        ApiError apiError = ApiError.builder()
+                .status(HttpStatus.BAD_REQUEST.value())
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now().toString())
+                .build();
+
+        return ResponseEntity.badRequest().body(apiError);
+    }
+
+    /**
      * Fallback — catches all unhandled exceptions and returns 500.
      */
     @ExceptionHandler(Exception.class)

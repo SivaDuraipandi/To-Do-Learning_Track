@@ -40,6 +40,15 @@ public class Course {
     @Column(length = 2000)
     private String description;
 
+    @Column(name = "youtube_url", length = 1000)
+    private String youtubeUrl;
+
+    @Column(name = "chatgpt_url", length = 1000)
+    private String chatgptUrl;
+
+    @Column(name = "resource_url", length = 1000)
+    private String resourceUrl;
+
     /**
      * Duration in days (e.g. 30, 60, 90, 120).
      * Used to auto-calculate endDate from startDate.

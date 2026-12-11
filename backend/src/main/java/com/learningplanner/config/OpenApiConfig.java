@@ -35,6 +35,9 @@ public class OpenApiConfig {
                                 .url("https://springdoc.org")))
                 .servers(List.of(
                         new Server()
+                                .url("/")
+                                .description("Current Server"),
+                        new Server()
                                 .url("http://localhost:" + serverPort)
                                 .description("Local Development Server")
                 ));

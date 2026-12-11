@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import Button from './Button';
 import './DayForm.css';
 
 const CATEGORY_SUGGESTIONS = [

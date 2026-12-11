@@ -16,7 +16,6 @@ import {
   updateLeaveRecord,
   deleteLeaveRecord,
   rescheduleCoursesBulk,
-  rescheduleCourse,
 } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import './Courses.css';
@@ -34,7 +33,6 @@ const Courses = () => {
 
   // Filter
   const [filter, setFilter]   = useState('All');
-  const [showArchived, setShowArchived] = useState(false);
 
   // Modal state
   const [modalOpen,    setModalOpen]    = useState(false);
@@ -223,7 +221,7 @@ const Courses = () => {
     setLoading(true);
     setError(null);
     try {
-      const shouldIncludeArchived = showArchived || filter === 'ARCHIVED';
+      const shouldIncludeArchived = filter === 'ARCHIVED';
       const data = await getCourses(shouldIncludeArchived);
       setCourses(data);
     } catch (err) {
@@ -231,7 +229,7 @@ const Courses = () => {
     } finally {
       setLoading(false);
     }
-  }, [showArchived, filter]);
+  }, [filter]);
 
   useEffect(() => { fetchCourses(); }, [fetchCourses]);
 

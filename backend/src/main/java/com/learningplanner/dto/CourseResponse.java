@@ -19,6 +19,9 @@ public class CourseResponse {
     private Long id;
     private String name;
     private String description;
+    private String youtubeUrl;
+    private String chatgptUrl;
+    private String resourceUrl;
     private Integer duration;
     private LocalDate startDate;
     private LocalDate endDate;
@@ -36,6 +39,9 @@ public class CourseResponse {
                 .id(course.getId())
                 .name(course.getName())
                 .description(course.getDescription())
+                .youtubeUrl(course.getYoutubeUrl())
+                .chatgptUrl(course.getChatgptUrl())
+                .resourceUrl(course.getResourceUrl())
                 .duration(course.getDuration())
                 .startDate(course.getStartDate())
                 .endDate(course.getEndDate())

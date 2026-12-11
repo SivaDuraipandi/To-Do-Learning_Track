@@ -43,8 +43,39 @@ public class LeaveRecordController {
         return ResponseEntity.ok(record);
     }
 
+    @PutMapping("/leaves/{id}")
+    @Transactional
+    public ResponseEntity<LeaveRecord> updateLeave(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        LeaveRecord record = leaveRecordRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("LeaveRecord", id));
+
+        String startStr = body.get("startDate");
+        String endStr = body.get("endDate");
+        if (startStr == null || startStr.isBlank() || endStr == null || endStr.isBlank()) {
+            throw new IllegalArgumentException("startDate and endDate are required");
+        }
+
+        LocalDate startDate = LocalDate.parse(startStr.trim());
+        LocalDate endDate = LocalDate.parse(endStr.trim());
+        if (endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException("endDate cannot be before startDate");
+        }
+
+        record.setStartDate(startDate);
+        record.setEndDate(endDate);
+        String reason = body.get("reason");
+        record.setReason(reason != null && !reason.isBlank() ? reason.trim() : "Study Leave");
+
+        return ResponseEntity.ok(leaveRecordRepository.save(record));
+    }
+
     @DeleteMapping("/leaves/{id}")
     public ResponseEntity<Map<String, String>> deleteLeave(@PathVariable Long id) {
+        if (!leaveRecordRepository.existsById(id)) {
+            throw new ResourceNotFoundException("LeaveRecord", id);
+        }
         leaveRecordRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("message", "Leave record deleted successfully", "id", String.valueOf(id)));
     }
@@ -88,11 +119,19 @@ public class LeaveRecordController {
     @PostMapping("/courses/reschedule-bulk")
     @Transactional
     public ResponseEntity<Map<String, Object>> rescheduleBulk(@RequestBody Map<String, Object> body) {
-        List<Map<String, Object>> items = (List<Map<String, Object>>) body.get("courses");
-        if (items != null) {
-            for (Map<String, Object> item : items) {
-                Long courseId = Long.valueOf(item.get("courseId").toString());
-                LocalDate newStart = LocalDate.parse(item.get("startDate").toString());
+        Object rawItems = body.get("courses");
+        if (rawItems instanceof List<?> items) {
+            for (Object rawItem : items) {
+                if (!(rawItem instanceof Map<?, ?> item)) {
+                    continue;
+                }
+                Object rawCourseId = item.get("courseId");
+                Object rawStartDate = item.get("startDate");
+                if (rawCourseId == null || rawStartDate == null) {
+                    continue;
+                }
+                Long courseId = Long.valueOf(rawCourseId.toString());
+                LocalDate newStart = LocalDate.parse(rawStartDate.toString().trim());
                 Course course = courseRepository.findById(courseId).orElse(null);
                 if (course != null) {
                     course.setStartDate(newStart);

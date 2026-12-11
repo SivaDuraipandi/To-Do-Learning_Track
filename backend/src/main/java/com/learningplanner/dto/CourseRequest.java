@@ -20,6 +20,15 @@ public class CourseRequest {
     @Size(max = 2000, message = "Description must not exceed 2000 characters")
     private String description;
 
+    @Size(max = 1000, message = "YouTube URL must not exceed 1000 characters")
+    private String youtubeUrl;
+
+    @Size(max = 1000, message = "ChatGPT URL must not exceed 1000 characters")
+    private String chatgptUrl;
+
+    @Size(max = 1000, message = "Resource URL must not exceed 1000 characters")
+    private String resourceUrl;
+
     @NotNull(message = "Duration is required")
     @Min(value = 1,   message = "Duration must be at least 1 day")
     @Max(value = 1000, message = "Duration cannot exceed 1000 days")

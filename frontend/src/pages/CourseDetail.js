@@ -164,9 +164,6 @@ const CourseDetail = () => {
     }
   };
 
-  // Toast notice
-  const [notification, setNotification] = useState(null);
-
   // ── Fetch Full Progress Detail ───────────────────────────────────────────
   const fetchProgressDetail = useCallback(async () => {
     setLoading(true);
@@ -520,14 +517,6 @@ const CourseDetail = () => {
 
   return (
     <PageContainer>
-      {/* Toast notification banner */}
-      {notification && (
-        <div className={`cd-notification cd-notification--${notification.type}`}>
-          <span>{notification.type === 'error' ? '⚠️' : '✅'}</span>
-          <span>{notification.msg}</span>
-        </div>
-      )}
-
       {/* Back button */}
       <button className="cd-back" onClick={() => navigate('/courses')}>
         ← Back to Courses

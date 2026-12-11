@@ -17,7 +17,6 @@ const statusConfig = {
  */
 const TaskItem = ({ task, onToggleComplete, compact = false }) => {
   const isCompleted = task.status === 'COMPLETED';
-  const duration = task.estimatedDurationMinutes || task.duration || 30;
   const courseName = task.courseName || task.course || 'Learning Plan';
   const taskTitle = task.taskName || task.topic || 'Task';
   const dayNum = task.dayNumber || task.day;

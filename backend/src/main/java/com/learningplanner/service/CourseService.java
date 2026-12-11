@@ -230,7 +230,10 @@ public class CourseService {
 
         Course course = Course.builder()
                 .name(request.getName().trim())
-                .description(request.getDescription() != null ? request.getDescription().trim() : null)
+                .description(trimToNull(request.getDescription()))
+                .youtubeUrl(trimToNull(request.getYoutubeUrl()))
+                .chatgptUrl(trimToNull(request.getChatgptUrl()))
+                .resourceUrl(trimToNull(request.getResourceUrl()))
                 .duration(request.getDuration())
                 .startDate(request.getStartDate())
                 .endDate(endDate)
@@ -253,7 +256,10 @@ public class CourseService {
         LocalDate endDate = resolveEndDate(request);
 
         course.setName(request.getName().trim());
-        course.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
+        course.setDescription(trimToNull(request.getDescription()));
+        course.setYoutubeUrl(trimToNull(request.getYoutubeUrl()));
+        course.setChatgptUrl(trimToNull(request.getChatgptUrl()));
+        course.setResourceUrl(trimToNull(request.getResourceUrl()));
         course.setDuration(request.getDuration());
         course.setStartDate(request.getStartDate());
         course.setEndDate(endDate);
@@ -300,5 +306,13 @@ public class CourseService {
             return request.getEndDate();
         }
         return request.getStartDate().plusDays(request.getDuration() - 1L);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
