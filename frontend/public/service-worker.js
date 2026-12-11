@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'learntrack-v1';
+const CACHE_NAME = 'learntrack-v2';
 
 const APP_FILES = [
     '/',
