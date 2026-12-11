@@ -355,7 +355,7 @@ const Dashboard = () => {
                       <span className="dash-recent-compact-course">({act.courseName})</span>
                     </div>
                     <span className="dash-recent-compact-time">
-                      {formatRelativeTime(act.timestamp)}
+                      {formatRelativeTime(act.eventTimestamp || act.timestamp)}
                     </span>
                   </div>
                 ))}

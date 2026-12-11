@@ -253,6 +253,7 @@ const CourseDetail = () => {
         topic: day.topic,
         description: day.description,
         shortNotes,
+        estimatedTimeMinutes: day.estimatedTimeMinutes || 60,
         status: day.status,
       };
       await updateCourseDay(courseId, day.id, payload);

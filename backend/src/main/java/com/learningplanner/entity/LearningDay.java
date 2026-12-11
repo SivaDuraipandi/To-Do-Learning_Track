@@ -71,6 +71,12 @@ public class LearningDay {
     private String description;
 
     /**
+     * Optional personal study notes / quick revision summary for this day.
+     */
+    @Column(name = "short_notes", length = 2000)
+    private String shortNotes;
+
+    /**
      * Estimated study duration in minutes (e.g. 45, 60, 90).
      */
     @Column(name = "estimated_time_minutes", nullable = false)

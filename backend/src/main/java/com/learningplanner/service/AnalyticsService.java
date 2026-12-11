@@ -95,6 +95,17 @@ public class AnalyticsService {
                 ? (int) Math.round(((double) completedTasks / totalTasks) * 100.0)
                 : 0;
 
+        List<LearningDay> relevantDays = courseId != null
+                ? learningDayRepository.findByCourseIdOrderByDayNumberAsc(courseId)
+                : learningDayRepository.findAll();
+        int totalDaysCount = relevantDays.size();
+        int completedDaysCount = (int) relevantDays.stream()
+                .filter(d -> d.getStatus() == DayStatus.COMPLETED)
+                .count();
+        int dayCompletionRate = totalDaysCount > 0
+                ? (int) Math.round(((double) completedDaysCount / totalDaysCount) * 100.0)
+                : 0;
+
         // 3. Streak Calculations
         int[] streaks = calculateStreaks(dayCompletedTasksMap, today);
         int currentStreak = streaks[0];
@@ -127,6 +138,9 @@ public class AnalyticsService {
                 .completedTasks(completedTasks)
                 .missedTasks(missedTasks)
                 .pendingTasks(pendingTasks)
+                .totalDays(totalDaysCount)
+                .completedDays(completedDaysCount)
+                .dayCompletionRate(dayCompletionRate)
                 .totalMinutesPlanned(totalMinutesPlanned)
                 .totalMinutesCompleted(totalMinutesCompleted)
                 .currentStreak(currentStreak)

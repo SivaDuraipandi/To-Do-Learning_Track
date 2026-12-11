@@ -1,5 +1,6 @@
 package com.learningplanner.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,6 +28,10 @@ public class AnalyticsOverviewResponse {
     private int completedTasks;
     private int missedTasks;
     private int pendingTasks;
+
+    private int totalDays;
+    private int completedDays;
+    private int dayCompletionRate;
 
     private int totalMinutesPlanned;
     private int totalMinutesCompleted;
@@ -113,6 +118,7 @@ public class AnalyticsOverviewResponse {
         private String date; // "2026-08-18"
         private int minutes;
         private int completedTasks;
+        @JsonProperty("isToday")
         private boolean isToday;
     }
 

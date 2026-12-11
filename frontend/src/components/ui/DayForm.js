@@ -91,6 +91,7 @@ const DayForm = ({
       topic: topic.trim(),
       description: description.trim() || null,
       shortNotes: shortNotes.trim() || null,
+      estimatedTimeMinutes: initialData?.estimatedTimeMinutes || 60,
       status,
     };
 

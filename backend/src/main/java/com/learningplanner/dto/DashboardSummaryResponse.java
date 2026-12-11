@@ -1,5 +1,6 @@
 package com.learningplanner.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -26,6 +27,7 @@ public class DashboardSummaryResponse {
     private int todayDaysCount;
     private int todayCompletedDaysCount;
     private int overallDayProgress;
+    @JsonProperty("isLeaveDay")
     private boolean isLeaveDay;
     private String leaveReason;
 
@@ -62,6 +64,7 @@ public class DashboardSummaryResponse {
     public static class WeeklyDaySummaryDto {
         private String day;
         private int minutes;
+        @JsonProperty("isToday")
         private boolean isToday;
     }
 }

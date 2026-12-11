@@ -1,5 +1,6 @@
 package com.learningplanner.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,6 +29,8 @@ public class CalendarMonthResponse {
     private int totalMissedDays;
     private int totalUpcomingDays;
     private int totalPartialDays;
+    private int totalMonthScheduledDays;
+    private int totalMonthCompletedDays;
 
     @Builder.Default
     private Map<String, CalendarDaySummaryDto> days = new HashMap<>();
@@ -45,6 +48,11 @@ public class CalendarMonthResponse {
         private int missedTasks;
         private int pendingTasks;
         private int progressPercentage;
+        private int totalScheduledDays;
+        private int completedScheduledDays;
+        @JsonProperty("isLeaveDay")
+        private boolean isLeaveDay;
+        private String leaveReason;
         private List<String> courseNames;
     }
 }

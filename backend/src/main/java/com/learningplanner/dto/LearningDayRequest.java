@@ -36,7 +36,9 @@ public class LearningDayRequest {
     @Size(max = 2000, message = "Description cannot exceed 2000 characters")
     private String description;
 
-    @NotNull(message = "Estimated study time is required")
+    @Size(max = 2000, message = "Short notes cannot exceed 2000 characters")
+    private String shortNotes;
+
     @Min(value = 5, message = "Estimated study time must be at least 5 minutes")
     @Max(value = 1440, message = "Estimated study time cannot exceed 1440 minutes (24 hours)")
     private Integer estimatedTimeMinutes;

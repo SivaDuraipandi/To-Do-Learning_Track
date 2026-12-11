@@ -34,6 +34,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("SELECT t FROM Task t WHERE t.completedDate BETWEEN :startDate AND :endDate")
     List<Task> findByCompletedDateBetween(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
-    @Query("SELECT t FROM Task t WHERE t.learningDay.plannedDate = :today AND t.status != 'COMPLETED'")
+    @Query("SELECT t FROM Task t WHERE t.learningDay.plannedDate = :today AND t.status != com.learningplanner.entity.TaskStatus.COMPLETED")
     List<Task> findPendingTasksForDate(@Param("today") LocalDate today);
 }

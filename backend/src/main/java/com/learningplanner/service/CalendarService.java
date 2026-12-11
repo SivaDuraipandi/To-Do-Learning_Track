@@ -5,6 +5,7 @@ import com.learningplanner.dto.CalendarMonthResponse;
 import com.learningplanner.dto.TaskResponse;
 import com.learningplanner.entity.*;
 import com.learningplanner.repository.LearningDayRepository;
+import com.learningplanner.repository.LeaveRecordRepository;
 import com.learningplanner.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class CalendarService {
 
     private final LearningDayRepository learningDayRepository;
     private final TaskRepository taskRepository;
+    private final LeaveRecordRepository leaveRecordRepository;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -50,6 +52,7 @@ public class CalendarService {
         LocalDate today = LocalDate.now();
 
         List<LearningDay> monthDays = learningDayRepository.findByPlannedDateBetweenOrderByPlannedDateAsc(startDate, endDate);
+        List<LeaveRecord> monthLeaves = leaveRecordRepository.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(endDate, startDate);
 
         // Group learning days by date string
         Map<LocalDate, List<LearningDay>> daysByDate = new HashMap<>();
@@ -62,22 +65,33 @@ public class CalendarService {
         int missedCount = 0;
         int upcomingCount = 0;
         int partialCount = 0;
+        int totalMonthScheduledDays = 0;
+        int totalMonthCompletedDays = 0;
 
         for (int dayNum = 1; dayNum <= ym.lengthOfMonth(); dayNum++) {
             LocalDate date = ym.atDay(dayNum);
             String dateKey = date.format(DATE_FORMATTER);
 
             List<LearningDay> scheduled = daysByDate.getOrDefault(date, Collections.emptyList());
+            LeaveRecord activeLeave = monthLeaves.stream()
+                    .filter(l -> !date.isBefore(l.getStartDate()) && !date.isAfter(l.getEndDate()))
+                    .findFirst()
+                    .orElse(null);
 
             int totalTasks = 0;
             int completedTasks = 0;
             int missedTasks = 0;
             int pendingTasks = 0;
+            int dayScheduledCount = scheduled.size();
+            int dayCompletedScheduledCount = 0;
             Set<String> courseNames = new LinkedHashSet<>();
 
             for (LearningDay ld : scheduled) {
                 if (ld.getCourse() != null) {
                     courseNames.add(ld.getCourse().getName());
+                }
+                if (ld.getStatus() == DayStatus.COMPLETED) {
+                    dayCompletedScheduledCount++;
                 }
                 List<Task> tasks = ld.getTasks();
                 if (tasks != null && !tasks.isEmpty()) {
@@ -104,7 +118,11 @@ public class CalendarService {
                 }
             }
 
+            totalMonthScheduledDays += dayScheduledCount;
+            totalMonthCompletedDays += dayCompletedScheduledCount;
+
             int progressPct = totalTasks > 0 ? (int) Math.round(((double) completedTasks / totalTasks) * 100.0) : 0;
+            boolean isLeaveDay = activeLeave != null;
 
             String status = "NONE";
             if (totalTasks > 0) {
@@ -131,6 +149,8 @@ public class CalendarService {
                         upcomingCount++;
                     }
                 }
+            } else if (isLeaveDay) {
+                status = "LEAVE";
             } else if (date.isEqual(today)) {
                 status = "TODAY";
             }
@@ -144,6 +164,10 @@ public class CalendarService {
                     .missedTasks(missedTasks)
                     .pendingTasks(pendingTasks)
                     .progressPercentage(progressPct)
+                    .totalScheduledDays(dayScheduledCount)
+                    .completedScheduledDays(dayCompletedScheduledCount)
+                    .isLeaveDay(isLeaveDay)
+                    .leaveReason(activeLeave != null ? activeLeave.getReason() : null)
                     .courseNames(new ArrayList<>(courseNames))
                     .build());
         }
@@ -157,6 +181,8 @@ public class CalendarService {
                 .totalMissedDays(missedCount)
                 .totalUpcomingDays(upcomingCount)
                 .totalPartialDays(partialCount)
+                .totalMonthScheduledDays(totalMonthScheduledDays)
+                .totalMonthCompletedDays(totalMonthCompletedDays)
                 .days(daysMap)
                 .build();
     }
@@ -167,6 +193,8 @@ public class CalendarService {
     public CalendarDateDetailResponse getDateDetail(LocalDate date) {
         LocalDate today = LocalDate.now();
         List<LearningDay> scheduled = learningDayRepository.findByPlannedDate(date);
+        List<LeaveRecord> activeLeaves = leaveRecordRepository.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(date, date);
+        LeaveRecord activeLeave = activeLeaves.isEmpty() ? null : activeLeaves.get(0);
 
         int totalTasks = 0;
         int completedTasks = 0;
@@ -174,6 +202,8 @@ public class CalendarService {
         int pendingTasks = 0;
         int totalMinutesPlanned = 0;
         int totalMinutesCompleted = 0;
+        int totalScheduledDays = scheduled.size();
+        int completedScheduledDays = 0;
 
         List<CalendarDateDetailResponse.CalendarCourseDayDto> courseDays = new ArrayList<>();
 
@@ -183,6 +213,10 @@ public class CalendarService {
 
             int dayTotalTasks = tasks.size();
             int dayCompletedTasks = 0;
+            boolean dayCompletedLate = false;
+            if (ld.getStatus() == DayStatus.COMPLETED) {
+                completedScheduledDays++;
+            }
 
             List<TaskResponse> taskResponses = new ArrayList<>();
             for (Task t : tasks) {
@@ -200,7 +234,11 @@ public class CalendarService {
                     pendingTasks++;
                 }
 
-                taskResponses.add(TaskResponse.from(t));
+                TaskResponse tr = TaskResponse.from(t);
+                if (tr.isCompletedLate()) {
+                    dayCompletedLate = true;
+                }
+                taskResponses.add(tr);
             }
 
             courseDays.add(CalendarDateDetailResponse.CalendarCourseDayDto.builder()
@@ -210,7 +248,10 @@ public class CalendarService {
                     .dayNumber(ld.getDayNumber())
                     .topic(ld.getTopic())
                     .category(ld.getCategory() != null ? ld.getCategory() : "General")
+                    .shortNotes(ld.getShortNotes())
                     .dayStatus(ld.getStatus() != null ? ld.getStatus().name() : "UPCOMING")
+                    .completed(ld.getStatus() == DayStatus.COMPLETED)
+                    .completedLate(dayCompletedLate)
                     .totalTasks(dayTotalTasks)
                     .completedTasks(dayCompletedTasks)
                     .tasks(taskResponses)
@@ -218,6 +259,7 @@ public class CalendarService {
         }
 
         int progressPct = totalTasks > 0 ? (int) Math.round(((double) completedTasks / totalTasks) * 100.0) : 0;
+        boolean isLeaveDay = activeLeave != null;
 
         String status = "EMPTY";
         if (totalTasks > 0) {
@@ -230,6 +272,8 @@ public class CalendarService {
             } else {
                 status = completedTasks > 0 ? "PARTIAL" : "UPCOMING";
             }
+        } else if (isLeaveDay) {
+            status = "LEAVE";
         } else if (date.isEqual(today)) {
             status = "TODAY";
         }
@@ -247,6 +291,13 @@ public class CalendarService {
                 .progressPercentage(progressPct)
                 .totalMinutesPlanned(totalMinutesPlanned)
                 .totalMinutesCompleted(totalMinutesCompleted)
+                .totalScheduledDays(totalScheduledDays)
+                .completedScheduledDays(completedScheduledDays)
+                .isLeaveDay(isLeaveDay)
+                .leaveReason(activeLeave != null ? activeLeave.getReason() : null)
+                .leaveStartDate(activeLeave != null ? activeLeave.getStartDate() : null)
+                .leaveEndDate(activeLeave != null ? activeLeave.getEndDate() : null)
+                .leaveRecordId(activeLeave != null ? activeLeave.getId() : null)
                 .courseDays(courseDays)
                 .build();
     }

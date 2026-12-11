@@ -1,5 +1,6 @@
 package com.learningplanner.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.learningplanner.entity.DayStatus;
 import com.learningplanner.entity.LearningDay;
 import com.learningplanner.entity.TaskStatus;
@@ -24,15 +25,18 @@ public class LearningDayResponse {
 
     private Long id;
     private Long courseId;
+    private String courseName;
     private Integer dayNumber;
     private LocalDate plannedDate;
     private String category;
     private String topic;
     private String description;
+    private String shortNotes;
     private Integer estimatedTimeMinutes;
     private DayStatus status;
     private DayStatus computedStatus;
     private Integer progressPercentage;
+    private boolean completedLate;
 
     private int totalTasks;
     private int completedTasks;
@@ -40,8 +44,11 @@ public class LearningDayResponse {
     @Builder.Default
     private List<TaskResponse> tasks = new ArrayList<>();
 
+    @JsonProperty("isToday")
     private boolean isToday;
+    @JsonProperty("isPast")
     private boolean isPast;
+    @JsonProperty("isFuture")
     private boolean isFuture;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -92,18 +99,23 @@ public class LearningDayResponse {
             }
         }
 
+        boolean isCompletedLate = taskResponses.stream().anyMatch(TaskResponse::isCompletedLate);
+
         return LearningDayResponse.builder()
                 .id(day.getId())
                 .courseId(day.getCourse() != null ? day.getCourse().getId() : null)
+                .courseName(day.getCourse() != null ? day.getCourse().getName() : null)
                 .dayNumber(day.getDayNumber())
                 .plannedDate(day.getPlannedDate())
                 .category(day.getCategory() != null ? day.getCategory() : "General")
                 .topic(day.getTopic())
                 .description(day.getDescription())
+                .shortNotes(day.getShortNotes())
                 .estimatedTimeMinutes(day.getEstimatedTimeMinutes())
                 .status(day.getStatus())
                 .computedStatus(effectiveStatus)
                 .progressPercentage(progress)
+                .completedLate(isCompletedLate)
                 .totalTasks(total)
                 .completedTasks(completed)
                 .tasks(taskResponses)

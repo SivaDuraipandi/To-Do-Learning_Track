@@ -1,5 +1,6 @@
 package com.learningplanner.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -37,6 +38,7 @@ public class CourseProgressDetailResponse {
     private int totalMinutesPlanned;
     private int totalMinutesCompleted;
 
+    @JsonProperty("isCourseCompleted")
     private boolean isCourseCompleted;
 
     @Builder.Default

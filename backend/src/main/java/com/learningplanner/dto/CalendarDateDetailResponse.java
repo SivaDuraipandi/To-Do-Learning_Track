@@ -1,5 +1,6 @@
 package com.learningplanner.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -30,6 +31,15 @@ public class CalendarDateDetailResponse {
 
     private int totalMinutesPlanned;
     private int totalMinutesCompleted;
+    private int totalScheduledDays;
+    private int completedScheduledDays;
+
+    @JsonProperty("isLeaveDay")
+    private boolean isLeaveDay;
+    private String leaveReason;
+    private LocalDate leaveStartDate;
+    private LocalDate leaveEndDate;
+    private Long leaveRecordId;
 
     @Builder.Default
     private List<CalendarCourseDayDto> courseDays = new ArrayList<>();
@@ -45,7 +55,10 @@ public class CalendarDateDetailResponse {
         private Integer dayNumber;
         private String topic;
         private String category;
+        private String shortNotes;
         private String dayStatus;
+        private boolean completed;
+        private boolean completedLate;
         private int totalTasks;
         private int completedTasks;
         private List<TaskResponse> tasks;

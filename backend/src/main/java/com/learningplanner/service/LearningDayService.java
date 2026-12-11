@@ -74,6 +74,7 @@ public class LearningDayService {
                 .category(request.getCategory() != null && !request.getCategory().isBlank() ? request.getCategory().trim() : "General")
                 .topic(request.getTopic().trim())
                 .description(request.getDescription() != null ? request.getDescription().trim() : null)
+                .shortNotes(request.getShortNotes() != null && !request.getShortNotes().isBlank() ? request.getShortNotes().trim() : null)
                 .estimatedTimeMinutes(request.getEstimatedTimeMinutes() != null ? request.getEstimatedTimeMinutes() : 60)
                 .status(request.getStatus() != null ? request.getStatus() : DayStatus.UPCOMING)
                 .build();
@@ -103,6 +104,7 @@ public class LearningDayService {
         day.setCategory(request.getCategory() != null && !request.getCategory().isBlank() ? request.getCategory().trim() : "General");
         day.setTopic(request.getTopic().trim());
         day.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
+        day.setShortNotes(request.getShortNotes() != null && !request.getShortNotes().isBlank() ? request.getShortNotes().trim() : null);
         if (request.getEstimatedTimeMinutes() != null) {
             day.setEstimatedTimeMinutes(request.getEstimatedTimeMinutes());
         }
@@ -118,10 +120,12 @@ public class LearningDayService {
     // ── DELETE DAY ───────────────────────────────────────────────────────────
 
     public void deleteDay(Long courseId, Long dayId) {
-        verifyCourseExists(courseId);
+        Course course = findCourseOrThrow(courseId);
         LearningDay day = learningDayRepository.findByCourseIdAndId(courseId, dayId)
                 .orElseThrow(() -> new ResourceNotFoundException("LearningDay not found with id: " + dayId));
         learningDayRepository.delete(day);
+        learningDayRepository.flush();
+        recalculateCourseProgress(course);
         log.info("Deleted learning day id={} for course id={}", dayId, courseId);
     }
 
@@ -152,8 +156,7 @@ public class LearningDayService {
 
         boolean overwrite = request == null || request.isOverwriteExisting();
         if (overwrite) {
-            learningDayRepository.deleteByCourseId(courseId);
-            learningDayRepository.flush();
+            deleteExistingDaysForCourse(courseId);
             log.info("Cleared existing days for course id={} prior to regeneration", courseId);
         }
 
@@ -181,6 +184,7 @@ public class LearningDayService {
         }
 
         List<LearningDay> saved = learningDayRepository.saveAll(generatedDays);
+        recalculateCourseProgress(course);
         log.info("Successfully generated {} learning days for course id={}", saved.size(), courseId);
 
         return saved.stream()
@@ -229,8 +233,7 @@ public class LearningDayService {
         }
 
         if (overwriteExisting) {
-            learningDayRepository.deleteByCourseId(courseId);
-            learningDayRepository.flush();
+            deleteExistingDaysForCourse(courseId);
         }
 
         // Deduplicate or resolve day numbers against any existing records
@@ -252,6 +255,7 @@ public class LearningDayService {
         }
 
         List<LearningDay> saved = learningDayRepository.saveAll(daysToSave);
+        recalculateCourseProgress(course);
         LocalDate today = LocalDate.now();
 
         log.info("Imported {} learning days for course id={}", saved.size(), courseId);
@@ -347,57 +351,54 @@ public class LearningDayService {
 
     private List<LearningDay> parseExcel(InputStream is, Course course, List<String> errors, List<String> warnings) throws Exception {
         List<LearningDay> list = new ArrayList<>();
-        Workbook workbook = WorkbookFactory.create(is);
-        Sheet sheet = workbook.getSheetAt(0);
+        try (Workbook workbook = WorkbookFactory.create(is)) {
+            Sheet sheet = workbook.getSheetAt(0);
 
-        if (sheet.getPhysicalNumberOfRows() < 2) {
-            workbook.close();
-            return list;
-        }
+            if (sheet.getPhysicalNumberOfRows() < 2) {
+                return list;
+            }
 
-        Row headerRow = sheet.getRow(0);
-        if (headerRow == null) {
-            workbook.close();
-            throw new IllegalArgumentException("Excel sheet has no header row.");
-        }
+            Row headerRow = sheet.getRow(0);
+            if (headerRow == null) {
+                throw new IllegalArgumentException("Excel sheet has no header row.");
+            }
 
-        Map<String, Integer> headerMap = new HashMap<>();
-        for (int c = 0; c < headerRow.getLastCellNum(); c++) {
-            Cell cell = headerRow.getCell(c);
-            if (cell != null) {
-                String val = getCellValueAsString(cell).trim().toLowerCase();
-                if (!val.isBlank()) {
-                    headerMap.put(val, c);
+            Map<String, Integer> headerMap = new HashMap<>();
+            for (int c = 0; c < headerRow.getLastCellNum(); c++) {
+                Cell cell = headerRow.getCell(c);
+                if (cell != null) {
+                    String val = getCellValueAsString(cell).trim().toLowerCase();
+                    if (!val.isBlank()) {
+                        headerMap.put(val, c);
+                    }
+                }
+            }
+
+            DataFormatter formatter = new DataFormatter();
+            for (int r = 1; r <= sheet.getLastRowNum(); r++) {
+                Row row = sheet.getRow(r);
+                if (row == null) continue;
+
+                Map<String, String> rowMap = new HashMap<>();
+                for (Map.Entry<String, Integer> entry : headerMap.entrySet()) {
+                    Cell cell = row.getCell(entry.getValue());
+                    String cellVal = cell != null ? formatter.formatCellValue(cell).trim() : "";
+                    rowMap.put(entry.getKey(), cellVal);
+                }
+
+                boolean hasData = rowMap.values().stream().anyMatch(v -> !v.isBlank());
+                if (!hasData) continue;
+
+                try {
+                    LearningDay day = parseRecordToLearningDay(rowMap, r + 1, course);
+                    if (day != null) {
+                        list.add(day);
+                    }
+                } catch (Exception e) {
+                    errors.add("Row " + (r + 1) + ": " + e.getMessage());
                 }
             }
         }
-
-        DataFormatter formatter = new DataFormatter();
-        for (int r = 1; r <= sheet.getLastRowNum(); r++) {
-            Row row = sheet.getRow(r);
-            if (row == null) continue;
-
-            Map<String, String> rowMap = new HashMap<>();
-            for (Map.Entry<String, Integer> entry : headerMap.entrySet()) {
-                Cell cell = row.getCell(entry.getValue());
-                String cellVal = cell != null ? formatter.formatCellValue(cell).trim() : "";
-                rowMap.put(entry.getKey(), cellVal);
-            }
-
-            boolean hasData = rowMap.values().stream().anyMatch(v -> !v.isBlank());
-            if (!hasData) continue;
-
-            try {
-                LearningDay day = parseRecordToLearningDay(rowMap, r + 1, course);
-                if (day != null) {
-                    list.add(day);
-                }
-            } catch (Exception e) {
-                errors.add("Row " + (r + 1) + ": " + e.getMessage());
-            }
-        }
-
-        workbook.close();
         return list;
     }
 
@@ -571,6 +572,14 @@ public class LearningDayService {
         course.setProgress(courseProgress);
         course.setCompletedDays((int) completedDays);
         courseRepository.save(course);
+    }
+
+    private void deleteExistingDaysForCourse(Long courseId) {
+        List<LearningDay> existing = learningDayRepository.findByCourseIdOrderByDayNumberAsc(courseId);
+        if (!existing.isEmpty()) {
+            learningDayRepository.deleteAll(existing);
+            learningDayRepository.flush();
+        }
     }
 
     private void verifyCourseExists(Long courseId) {
