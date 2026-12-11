@@ -4,6 +4,8 @@ frontend/build/
 frontend/.pnp
 frontend/.pnp.js
 frontend/coverage/
+# Frontend local environment configuration
+frontend/.env
 frontend/.env.local
 frontend/.env.development.local
 frontend/.env.test.local
